@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#0f0f23">
+    <meta name="description"
+        content="Personal money management app - track your expenses from BRI, BCA, Blu bank statements">
+    <title>💰 Money Manager</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <header class="header glass">
+            <div class="header-content">
+                <h1 class="logo">💰 Money Manager</h1>
+                <div class="header-date" id="currentDate"></div>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Dashboard View -->
+            <section id="dashboardView" class="view active">
+                <div class="summary-cards">
+                    <div class="summary-card glass income-card">
+                        <div class="card-icon">📈</div>
+                        <div class="card-content">
+                            <span class="card-label">Total Income</span>
+                            <span class="card-value" id="totalIncome">Rp 0</span>
+                        </div>
+                    </div>
+                    <div class="summary-card glass expense-card">
+                        <div class="card-icon">📉</div>
+                        <div class="card-content">
+                            <span class="card-label">Total Expense</span>
+                            <span class="card-value" id="totalExpense">Rp 0</span>
+                        </div>
+                    </div>
+                    <div class="summary-card glass balance-card">
+                        <div class="card-icon">💎</div>
+                        <div class="card-content">
+                            <span class="card-label">Net Balance</span>
+                            <span class="card-value" id="netBalance">Rp 0</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Chart -->
+                <div class="chart-container glass">
+                    <h3 class="section-title">Spending by Category</h3>
+                    <canvas id="categoryChart"></canvas>
+                </div>
+
+                <!-- Recent Transactions -->
+                <div class="recent-transactions glass">
+                    <h3 class="section-title">Recent Transactions</h3>
+                    <div id="recentTransactionsList" class="transaction-list"></div>
+                </div>
+            </section>
+
+            <!-- Transactions View -->
+            <section id="transactionsView" class="view">
+                <div class="filters glass">
+                    <select id="bankFilter" class="filter-select">
+                        <option value="">All Banks</option>
+                        <option value="BRI">BRI</option>
+                        <option value="BCA">BCA</option>
+                        <option value="Blu">Blu</option>
+                    </select>
+                    <select id="categoryFilter" class="filter-select">
+                        <option value="">All Categories</option>
+                    </select>
+                </div>
+                <div id="transactionsList" class="transaction-list"></div>
+                <div class="load-more">
+                    <button id="loadMoreBtn" class="btn btn-secondary">Load More</button>
+                </div>
+            </section>
+
+            <!-- Upload View -->
+            <section id="uploadView" class="view">
+                <div class="upload-container glass">
+                    <div class="upload-icon">📄</div>
+                    <h2>Upload Bank Statement</h2>
+                    <p class="upload-subtitle">Supports PDF from BRI, BCA, and Blu</p>
+
+                    <div class="upload-zone" id="uploadZone">
+                        <input type="file" id="fileInput" accept=".pdf" hidden>
+                        <div class="upload-content">
+                            <div class="upload-icon-large">📁</div>
+                            <p>Tap to select PDF file</p>
+                            <span class="upload-hint">or drag and drop here</span>
+                        </div>
+                    </div>
+
+                    <div id="uploadStatus" class="upload-status hidden">
+                        <div class="upload-progress">
+                            <div class="progress-bar" id="progressBar"></div>
+                        </div>
+                        <p id="statusText">Processing...</p>
+                    </div>
+
+                    <div id="uploadResult" class="upload-result hidden"></div>
+                </div>
+
+                <!-- Supported Banks -->
+                <div class="supported-banks glass">
+                    <h3>Supported Banks</h3>
+                    <div class="bank-list">
+                        <div class="bank-item">
+                            <span class="bank-icon">🏦</span>
+                            <span>BRI (BRImo)</span>
+                            <span class="bank-status supported">✓</span>
+                        </div>
+                        <div class="bank-item">
+                            <span class="bank-icon">🏦</span>
+                            <span>Blu (BCA Digital)</span>
+                            <span class="bank-status supported">✓</span>
+                        </div>
+                        <div class="bank-item">
+                            <span class="bank-icon">🏦</span>
+                            <span>BCA Mutasi</span>
+                            <span class="bank-status partial">⚠️</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Add Transaction View -->
+            <section id="addView" class="view">
+                <div class="add-container glass">
+                    <h2>➕ Add Transaction</h2>
+                    <p class="add-subtitle">Input transaksi secara manual</p>
+
+                    <form id="addTransactionForm" class="add-form">
+                        <!-- Transaction Type Toggle -->
+                        <div class="type-toggle">
+                            <button type="button" class="type-btn active" data-type="expense">
+                                <span>📉</span> Expense
+                            </button>
+                            <button type="button" class="type-btn" data-type="income">
+                                <span>📈</span> Income
+                            </button>
+                        </div>
+                        <input type="hidden" id="txType" value="expense">
+
+                        <!-- Amount -->
+                        <div class="form-group">
+                            <label for="txAmount">Nominal (Rp)</label>
+                            <input type="number" id="txAmount" placeholder="50000" required min="1" step="1">
+                        </div>
+
+                        <!-- Description -->
+                        <div class="form-group">
+                            <label for="txDescription">Deskripsi</label>
+                            <input type="text" id="txDescription" placeholder="Makan siang" required maxlength="100">
+                        </div>
+
+                        <!-- Category -->
+                        <div class="form-group">
+                            <label for="txCategory">Kategori</label>
+                            <select id="txCategory" required>
+                                <option value="Food & Dining">🍔 Food & Dining</option>
+                                <option value="Transportation">🚗 Transportation</option>
+                                <option value="Shopping">🛒 Shopping</option>
+                                <option value="Bills & Utilities">📱 Bills & Utilities</option>
+                                <option value="Entertainment">🎬 Entertainment</option>
+                                <option value="Transfer">💸 Transfer</option>
+                                <option value="Top Up">📲 Top Up</option>
+                                <option value="Income">💰 Income</option>
+                                <option value="Uncategorized">❓ Other</option>
+                            </select>
+                        </div>
+
+                        <!-- Date -->
+                        <div class="form-group">
+                            <label for="txDate">Tanggal</label>
+                            <input type="date" id="txDate" required>
+                        </div>
+
+                        <!-- Bank/Source -->
+                        <div class="form-group">
+                            <label for="txBank">Sumber</label>
+                            <select id="txBank">
+                                <option value="Cash">💵 Cash</option>
+                                <option value="BRI">🏦 BRI</option>
+                                <option value="BCA">🏦 BCA</option>
+                                <option value="Blu">🏦 Blu</option>
+                                <option value="GoPay">💚 GoPay</option>
+                                <option value="OVO">🟣 OVO</option>
+                                <option value="DANA">🔵 DANA</option>
+                                <option value="Other">📝 Other</option>
+                            </select>
+                        </div>
+
+                        <!-- Submit Button -->
+                        <button type="submit" class="btn btn-primary btn-block">
+                            ✅ Simpan Transaksi
+                        </button>
+                    </form>
+
+                    <div id="addResult" class="add-result hidden"></div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Bottom Navigation -->
+        <nav class="bottom-nav glass">
+            <button class="nav-item active" data-view="dashboardView">
+                <span class="nav-icon">📊</span>
+                <span class="nav-label">Dashboard</span>
+            </button>
+            <button class="nav-item" data-view="transactionsView">
+                <span class="nav-icon">📋</span>
+                <span class="nav-label">History</span>
+            </button>
+            <button class="nav-item add-btn" data-view="addView">
+                <span class="nav-icon">➕</span>
+                <span class="nav-label">Add</span>
+            </button>
+            <button class="nav-item" data-view="uploadView">
+                <span class="nav-icon">📤</span>
+                <span class="nav-label">Upload</span>
+            </button>
+        </nav>
+    </div>
+
+    <!-- Transaction Detail Modal -->
+    <div id="transactionModal" class="modal hidden">
+        <div class="modal-content glass">
+            <div class="modal-header">
+                <h3>Transaction Details</h3>
+                <button class="modal-close" id="closeModal">&times;</button>
+            </div>
+            <div class="modal-body" id="modalBody"></div>
+            <div class="modal-actions">
+                <button class="btn btn-danger" id="deleteTransactionBtn">Delete</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="/js/app.js"></script>
+</body>
+
+</html>
